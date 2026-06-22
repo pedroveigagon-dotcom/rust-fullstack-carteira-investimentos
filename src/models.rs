@@ -12,3 +12,12 @@ pub struct UserRecord {
     pub username: String,
     pub password_hash: String,
 }
+
+#[derive(Serialize, Clone)]
+pub struct UserAsset {
+    pub asset_id: i64,
+    pub name: String,
+    pub unit_value: f64,
+    pub quantity: f64,
+}
+

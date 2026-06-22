@@ -2,13 +2,32 @@ services:
   db:
     image: postgres:18.1-alpine3.23
     environment:
-     POSTGRES_USER: postgres
-     POSTGRES_PASSWORD: postgres
-     POSTGRES_DATABASE: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_DATABASE: postgres
     ports:
       - 5432:5432
     volumes:
-       - postgres:/var/lib/postgresql/data
+      - postgres:/var/lib/postgresql/data
+      - ./migrations/20260328192535_create_assets.up.sql:/docker-entrypoint-initdb.d/1_create_assets.sql
+      - ./migrations/20260329160020_create_users.up.sql:/docker-entrypoint-initdb.d/2_create_users.sql
+      - ./migrations/20260330000000_create_user_assets.up.sql:/docker-entrypoint-initdb.d/3_create_user_assets.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build: .
+    ports:
+      - 3000:3000
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/postgres
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   postgres:

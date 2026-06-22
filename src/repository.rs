@@ -5,7 +5,7 @@ use sqlx::PgPool;
 
 use crate::{
     app::AppState,
-    models::{Asset, UserRecord},
+    models::{Asset, UserRecord, UserAsset},
 };
 
 pub struct Repository {
@@ -80,6 +80,34 @@ impl Repository {
         )
         .fetch_optional(&self.db)
         .await
+    }
+
+    pub async fn list_user_assets(&self, user_id: i64) -> sqlx::Result<Vec<UserAsset>> {
+        sqlx::query_as!(
+            UserAsset,
+            "SELECT ua.asset_id, a.name, a.unit_value, ua.quantity
+             FROM user_assets ua
+             JOIN assets a ON ua.asset_id = a.id
+             WHERE ua.user_id = $1 AND ua.quantity > 0;",
+            user_id
+        )
+        .fetch_all(&self.db)
+        .await
+    }
+
+    pub async fn buy_user_asset(&self, user_id: i64, asset_id: i64, quantity: f64) -> sqlx::Result<()> {
+        sqlx::query!(
+            "INSERT INTO user_assets (user_id, asset_id, quantity)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (user_id, asset_id)
+             DO UPDATE SET quantity = user_assets.quantity + EXCLUDED.quantity;",
+            user_id,
+            asset_id,
+            quantity
+        )
+        .execute(&self.db)
+        .await?;
+        Ok(())
     }
 }
 

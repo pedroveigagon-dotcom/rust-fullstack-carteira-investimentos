@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Carteira de Investimentos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Space Mono', monospace;
+        }
+    </style>
+</head>
+<body class="bg-[#0b0f19] text-slate-100 min-h-screen">
+    <!-- Navbar / Header -->
+    <header class="border-b border-slate-800 bg-[#0f172a]/60 backdrop-blur-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-cyan-400 font-bold text-lg">🚀 Antigravity Invest</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span class="text-slate-400 text-sm">Olá, <strong class="text-white">{{ self.username }}</strong></span>
+                <form action="/logout" method="POST" class="inline">
+                    <button type="submit" class="px-3 py-1.5 bg-red-500/10 border border-red-500/20 hover:bg-red-500/20 text-red-400 text-xs font-semibold rounded-lg transition-all cursor-pointer">Sair</button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-8">
+        <!-- Dashboard Summary & Metrics -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Total Value Card -->
+            <div class="bg-gradient-to-br from-cyan-950/40 to-slate-900 border border-cyan-500/20 rounded-2xl p-6 relative overflow-hidden shadow-lg shadow-cyan-950/20">
+                <div class="absolute -right-4 -bottom-4 text-cyan-500/10 text-7xl font-bold">$$</div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400/80 mb-2">Patrimônio Total</h3>
+                <p class="text-3xl font-bold text-white">R$ {{ format!("{:.2}", self.total_value) }}</p>
+                <p class="text-xs text-slate-400 mt-2">Atualizado em tempo real</p>
+            </div>
+
+            <!-- Total Assets Card -->
+            <div class="bg-gradient-to-br from-purple-950/40 to-slate-900 border border-purple-500/20 rounded-2xl p-6 relative overflow-hidden shadow-lg shadow-purple-950/20">
+                <div class="absolute -right-4 -bottom-4 text-purple-500/10 text-7xl font-bold">#</div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-purple-400/80 mb-2">Ativos Adquiridos</h3>
+                <p class="text-3xl font-bold text-white">{{ self.user_assets.len() }}</p>
+                <p class="text-xs text-slate-400 mt-2">Diversificação da carteira</p>
+            </div>
+
+            <!-- Market Status Card -->
+            <div class="bg-gradient-to-br from-emerald-950/40 to-slate-900 border border-emerald-500/20 rounded-2xl p-6 relative overflow-hidden shadow-lg shadow-emerald-950/20">
+                <div class="absolute -right-4 -bottom-4 text-emerald-500/10 text-7xl font-bold">📈</div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400/80 mb-2">Status do Sistema</h3>
+                <p class="text-3xl font-bold text-emerald-400">Ativo</p>
+                <p class="text-xs text-slate-400 mt-2">Conectado ao banco de dados</p>
+            </div>
+        </div>
+
+        <!-- Allocation Chart (Visual Bar) -->
+        {% if !self.user_assets.is_empty() %}
+        <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-xl">
+            <h3 class="text-sm font-bold text-slate-300 mb-4">Alocação da Carteira</h3>
+            <div class="h-6 w-full bg-slate-800 rounded-full flex overflow-hidden">
+                {% for asset in self.user_assets %}
+                {% let percent = (asset.quantity * asset.unit_value / self.total_value) * 100.0 %}
+                <div style="width: {{ percent }}%;" 
+                     class="h-full flex items-center justify-center text-[10px] font-bold text-slate-900 transition-all duration-500 
+                            {% if loop.index0 % 4 == 0 %}bg-cyan-400
+                            {% else if loop.index0 % 4 == 1 %}bg-purple-400
+                            {% else if loop.index0 % 4 == 2 %}bg-emerald-400
+                            {% else %}bg-amber-400{% endif %}"
+                     title="{{ asset.name }}: {{ format!("{:.1}", percent) }}%">
+                    {% if percent > 8.0 %}
+                    {{ asset.name }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4">
+                {% for asset in self.user_assets %}
+                {% let percent = (asset.quantity * asset.unit_value / self.total_value) * 100.0 %}
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="w-3 h-3 rounded-full 
+                                 {% if loop.index0 % 4 == 0 %}bg-cyan-400
+                                 {% else if loop.index0 % 4 == 1 %}bg-purple-400
+                                 {% else if loop.index0 % 4 == 2 %}bg-emerald-400
+                                 {% else %}bg-amber-400{% endif %}"></span>
+                    <span class="text-slate-400">{{ asset.name }}</span>
+                    <span class="text-white font-bold">{{ format!("{:.1}", percent) }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left 2 Cols: My Assets List -->
+            <div class="lg:col-span-2 flex flex-col gap-6">
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-xl">
+                    <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                        <span>📊 Seus Investimentos</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+                                    <th class="py-3 px-4">Ativo</th>
+                                    <th class="py-3 px-4 text-right">Qtd</th>
+                                    <th class="py-3 px-4 text-right">Preço Unitário</th>
+                                    <th class="py-3 px-4 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if self.user_assets.is_empty() %}
+                                <tr>
+                                    <td colspan="4" class="py-8 text-center text-slate-500 italic">Você ainda não possui investimentos nesta carteira. Adicione ao lado!</td>
+                                </tr>
+                                {% else %}
+                                {% for asset in self.user_assets %}
+                                <tr class="border-b border-slate-800/50 hover:bg-slate-800/10 transition-colors">
+                                    <td class="py-4 px-4 font-medium text-white">{{ asset.name }}</td>
+                                    <td class="py-4 px-4 text-right text-slate-300 font-mono">{{ format!("{:.4}", asset.quantity) }}</td>
+                                    <td class="py-4 px-4 text-right text-slate-300 font-mono">R$ {{ format!("{:.2}", asset.unit_value) }}</td>
+                                    <td class="py-4 px-4 text-right text-cyan-400 font-bold font-mono">R$ {{ format!("{:.2}", asset.quantity * asset.unit_value) }}</td>
+                                </tr>
+                                {% endfor %}
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right 1 Col: Forms (Quick Actions) -->
+            <div class="flex flex-col gap-6">
+                <!-- Buy/Sell Form -->
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-xl">
+                    <h3 class="text-sm font-bold text-white mb-4">🛒 Registrar Transação</h3>
+                    <form action="/portfolio/buy" method="POST" class="flex flex-col gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs text-slate-400">Ativo</label>
+                            <select name="asset_id" required 
+                                    class="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-sm focus:outline-none focus:border-cyan-500/50 transition-all">
+                                <option value="" disabled selected>Selecione um ativo...</option>
+                                {% for item in self.assets %}
+                                <option value="{{ item.id }}">{{ item.name }} (R$ {{ format!("{:.2}", item.unit_value) }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs text-slate-400">Quantidade (use negativo para venda)</label>
+                            <input type="number" name="quantity" step="any" required placeholder="0.00"
+                                   class="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-sm placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 transition-all">
+                        </div>
+                        <button type="submit" 
+                                class="mt-2 py-2 px-4 bg-cyan-500/20 hover:bg-cyan-500/30 active:bg-cyan-500/40 border border-cyan-500/30 rounded-lg text-cyan-400 font-bold text-xs tracking-wider uppercase transition-all shadow-[0_0_15px_rgba(34,211,238,0.1)] hover:shadow-[0_0_20px_rgba(34,211,238,0.2)] cursor-pointer">
+                            Confirmar
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Create Asset Form -->
+                <div class="bg-slate-900/40 border border-slate-800 rounded-2xl p-6 backdrop-blur-xl">
+                    <h3 class="text-sm font-bold text-white mb-4">🆕 Cadastrar Novo Ativo</h3>
+                    <form action="/assets/new" method="POST" class="flex flex-col gap-4">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs text-slate-400">Nome do Ativo</label>
+                            <input type="text" name="name" required placeholder="Ex: Ethereum, Apple"
+                                   class="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-sm placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 transition-all">
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="text-xs text-slate-400">Preço Unitário (R$)</label>
+                            <input type="number" name="unit_value" step="any" required placeholder="0.00"
+                                   class="px-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-white text-sm placeholder-slate-600 focus:outline-none focus:border-cyan-500/50 transition-all">
+                        </div>
+                        <button type="submit" 
+                                class="mt-2 py-2 px-4 bg-purple-500/20 hover:bg-purple-500/30 active:bg-purple-500/40 border border-purple-500/30 rounded-lg text-purple-400 font-bold text-xs tracking-wider uppercase transition-all shadow-[0_0_15px_rgba(192,132,252,0.1)] hover:shadow-[0_0_20px_rgba(192,132,252,0.2)] cursor-pointer">
+                            Criar Ativo
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -110,4 +110,29 @@ mod tests {
 
         insta::assert_json_snapshot!(updated_asset);
     }
+
+    #[sqlx::test(fixtures("bitcoin_asset"))]
+    async fn test_user_assets_workflow(db: PgPool) {
+        let repo = Repository::from(db);
+
+        // 1. Criar um usuário
+        let user = repo.add_user("pedro", "hashed_password").await.expect("create user");
+
+        // 2. Comprar um ativo (Ativo ID 1 é o Bitcoin da fixture)
+        repo.buy_user_asset(user.id, 1, 2.5).await.expect("buy asset");
+
+        // 3. Listar os ativos do usuário e validar dados
+        let user_assets = repo.list_user_assets(user.id).await.expect("list assets");
+        assert_eq!(user_assets.len(), 1);
+        assert_eq!(user_assets[0].name, "Bitcoin");
+        assert_eq!(user_assets[0].quantity, 2.5);
+        assert_eq!(user_assets[0].unit_value, 10.0);
+
+        // 4. Comprar mais do mesmo ativo para testar o acúmulo (upsert)
+        repo.buy_user_asset(user.id, 1, 1.5).await.expect("buy more asset");
+
+        // 5. Verificar a nova quantidade acumulada
+        let updated_assets = repo.list_user_assets(user.id).await.expect("list assets");
+        assert_eq!(updated_assets[0].quantity, 4.0);
+    }
 }
